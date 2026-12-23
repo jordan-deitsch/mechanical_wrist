@@ -6,3 +6,6 @@ Software/.vscode/ipch
 
 # Local Wi-Fi credentials
 Software/src/secrets.h
+
+# STL exports for 3D printing (source files are in CAD/SolidWorks)
+CAD/STL_Files/
