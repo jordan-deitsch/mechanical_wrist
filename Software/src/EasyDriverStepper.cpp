@@ -2,8 +2,9 @@
 
 EasyDriverStepper::EasyDriverStepper(const char* name, uint8_t stepPin,
                                      uint8_t dirPin, uint8_t enablePin,
-                                     uint16_t maxStepsPerSec)
-    : StepperBase(name, maxStepsPerSec),
+                                     uint16_t maxStepsPerSec,
+                                     uint16_t defaultStepsPerSec)
+    : StepperBase(name, maxStepsPerSec, defaultStepsPerSec),
       _stepPin(stepPin), _dirPin(dirPin), _enPin(enablePin) {}
 
 void EasyDriverStepper::begin() {

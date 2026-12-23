@@ -5,7 +5,8 @@
 // Hardware-specific subclasses only implement doStep() and energize().
 class StepperBase {
 public:
-  StepperBase(const char* name, uint16_t maxStepsPerSec);
+  StepperBase(const char* name, uint16_t maxStepsPerSec,
+              uint16_t defaultStepsPerSec);
   virtual ~StepperBase() {}
 
   virtual void begin() = 0;
@@ -13,13 +14,15 @@ public:
   // Call as often as possible from loop().
   void update();
 
+  // Starting enables the driver. Stopping leaves it enabled, so the motor
+  // holds its position.
   void setRunning(bool run);
   void setClockwise(bool cw) { _cw = cw; }
   void setSpeed(uint16_t stepsPerSec);
 
-  // Hold position: keep the coils powered while stopped (holding torque)
-  // instead of releasing them to free-wheel. The setting is remembered while
-  // running and applies whenever the motor is stopped.
+  // true: enable the driver (holding torque).
+  // false: stop the motor if it is running and disable the driver, so the
+  // motor free-wheels.
   void setHold(bool hold);
 
   const char* name() const     { return _name; }
@@ -39,7 +42,7 @@ private:
   uint16_t _maxSps;
   uint16_t _sps;
   bool _running = false;
-  bool _hold = false;   // motor always starts released after a reset
+  bool _hold = false;   // driver enabled; always starts disabled after a reset
   bool _cw = true;
   uint32_t _lastStepUs = 0;
   long _position = 0;

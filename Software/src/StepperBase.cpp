@@ -1,8 +1,9 @@
 #include "StepperBase.h"
 
-StepperBase::StepperBase(const char* name, uint16_t maxStepsPerSec)
+StepperBase::StepperBase(const char* name, uint16_t maxStepsPerSec,
+                         uint16_t defaultStepsPerSec)
     : _name(name), _maxSps(maxStepsPerSec) {
-  _sps = (200 < maxStepsPerSec) ? 200 : maxStepsPerSec;
+  setSpeed(defaultStepsPerSec);
 }
 
 void StepperBase::setSpeed(uint16_t stepsPerSec) {
@@ -15,20 +16,17 @@ void StepperBase::setRunning(bool run) {
   if (run == _running) return;
   _running = run;
   if (run) {
-    energize(true);
+    setHold(true);
     _lastStepUs = micros();
-  } else if (!_hold) {
-    energize(false);   // release so the motor/driver doesn't sit hot
   }
-  // else: stay energized to hold the current position
+  // On stop the driver stays enabled, so the motor holds its position.
 }
 
 void StepperBase::setHold(bool hold) {
+  if (!hold) _running = false;
   if (hold == _hold) return;
   _hold = hold;
-  // While running the coils are powered regardless; the setting takes
-  // effect at the next stop. While stopped, apply it immediately.
-  if (!_running) energize(hold);
+  energize(hold);
 }
 
 void StepperBase::update() {

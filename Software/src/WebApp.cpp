@@ -40,12 +40,22 @@ void WebApp::begin() {
   });
   _server.on("/api/status", HTTP_GET, [this]() { sendStatus(); });
   _server.on("/api/stepper", HTTP_GET, [this]() { handleStepper(); });
-  _server.on("/api/stop", HTTP_GET, [this]() { handleStop(); });
   _server.onNotFound([this]() { _server.send(404, "text/plain", "Not found"); });
+  // By default the idle server sleeps 1 ms per loop, which bunches up steps
+  // at 1000 steps/s and above.
+  _server.enableDelay(false);
   _server.begin();
 }
 
-void WebApp::handle() { _server.handleClient(); }
+void WebApp::handle() {
+  _server.handleClient();
+
+  // The page repeats run=1 while a button is held. If that stops arriving
+  // without a run=0, the release was lost, so stop here.
+  if (_stepper.running() && millis() - _lastRunMs > RUN_TIMEOUT_MS) {
+    _stepper.setRunning(false);
+  }
+}
 
 void WebApp::sendStatus() {
   String j;
@@ -65,13 +75,10 @@ void WebApp::handleStepper() {
   if (_server.hasArg("speed")) _stepper.setSpeed((uint16_t)constrain(_server.arg("speed").toInt(), 1, 65535));
   if (_server.hasArg("dir"))   _stepper.setClockwise(_server.arg("dir") == "cw");
   if (_server.hasArg("hold"))  _stepper.setHold(_server.arg("hold") == "1");
-  if (_server.hasArg("run"))   _stepper.setRunning(_server.arg("run") == "1");
-  sendStatus();
-}
-
-void WebApp::handleStop() {
-  // Fully releases the motor, even if it is set to hold.
-  _stepper.setHold(false);
-  _stepper.setRunning(false);
+  if (_server.hasArg("run")) {
+    const bool run = _server.arg("run") == "1";
+    if (run) _lastRunMs = millis();
+    _stepper.setRunning(run);
+  }
   sendStatus();
 }

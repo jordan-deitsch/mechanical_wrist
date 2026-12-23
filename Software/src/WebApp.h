@@ -13,8 +13,8 @@ private:
   void connectWifi();
   void sendStatus();
   void handleStepper();
-  void handleStop();
 
   WebServer _server{80};
   StepperBase& _stepper;
+  uint32_t _lastRunMs = 0;   // when the last run command arrived
 };

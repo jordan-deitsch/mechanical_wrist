@@ -28,8 +28,14 @@ constexpr uint8_t EASY_MS2_PIN    = 25;
 constexpr uint8_t EASY_ENABLE_PIN = 33;   // Easy Driver ENABLE is active LOW
 
 // ---------------------------------------------------------------------------
-// Motor limit
+// Motor speed and safety stop
 // ---------------------------------------------------------------------------
 // Easy Driver defaults to 1/8 microstepping (MS1/MS2 not connected).
 // 200-step motor => 1600 pulses per revolution.
-constexpr uint16_t EASY_MAX_SPS = 2000;
+constexpr uint16_t EASY_MAX_SPS     = 2000;
+constexpr uint16_t EASY_DEFAULT_SPS = 1000;   // speed after a reset
+
+// While a direction button is held, the page repeats its run command every
+// 250 ms. If none arrives for this long (Wi-Fi dropped, page closed), the
+// motor stops by itself.
+constexpr uint32_t RUN_TIMEOUT_MS = 700;

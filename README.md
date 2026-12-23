@@ -1,6 +1,6 @@
 # Mechanical Wrist - Web-Controlled Stepper
 
-An ESP32 drives a single bipolar stepper motor through a SparkFun Easy Driver (STEP / DIR / ENABLE, 1/8 microstep default). The motor turns the wrist mechanism through a two-stage planetary gearbox. Start, stop and adjust it from any browser on your network.
+An ESP32 drives a single bipolar stepper motor through a SparkFun Easy Driver (STEP / DIR / ENABLE, 1/8 microstep default). The motor turns the wrist mechanism through a two-stage planetary gearbox. Move and adjust it from any browser on your network.
 
 - `CAD/`: source CAD files
 - `Software/`: ESP32 firmware (PlatformIO project)
@@ -11,7 +11,7 @@ In `Software/`:
 
 ```
 platformio.ini          PlatformIO project (ESP32)
-src/config.h            Wi-Fi settings, pins, speed limit  <-- edit this
+src/config.h            Wi-Fi settings, pins, speeds  <-- edit this
 src/main.cpp            setup()/loop()
 src/StepperBase.*       non-blocking run/stop/direction/speed logic
 src/EasyDriverStepper.* STEP/DIR/ENABLE driver
@@ -63,11 +63,15 @@ A bipolar motor has two windings (4 wires). Find each pair with a multimeter (co
 
 On the page:
 
-- **Motor card**: tap the big button to start/stop, pick Clockwise or Counter-CW, drag the slider for speed (steps/s). The position counter shows steps taken since boot. Stopping de-energizes the coils so the motor and driver don't heat up (the motor free-wheels, with no holding torque).
-- **Hold position**: the second button on the card. While the motor is stopped, tap it to switch between *HOLDING POSITION* (driver stays enabled, the shaft resists turning) and *FREE-WHEELING* (driver disabled, shaft turns freely). While running it is greyed out and shows what will happen at the next stop. Holding keeps full current in the coils, so the A3967 chip and motor get warm; set the current pot no higher than you need. Hold is off after a reset.
-- **STOP & RELEASE**: stops the motor and turns off hold, so it free-wheels.
+- **Counterclockwise / Clockwise**: the motor turns only while you press and hold one of these buttons. Let go and it stops. The driver stays enabled, so the motor holds its position.
+- **Free-wheeling**: the button under them shows the current state. Tap it to switch between *HOLDING POSITION* (driver enabled, the shaft resists turning) and *FREE-WHEELING* (driver disabled, the shaft turns freely). This button is the only control that disables the driver. Pressing a direction button enables it again.
+- **Speed**: drag the slider (steps/s). It is 1000 after a reset (`EASY_DEFAULT_SPS` in `config.h`).
 
-The motor always starts **off** after a reset.
+Holding keeps full current in the coils, so the A3967 chip and motor get warm. Set the current pot no higher than you need, and tap to free-wheel when you are done.
+
+If the page closes or Wi-Fi drops while a button is held, the ESP32 stops the motor within about 0.7 s (`RUN_TIMEOUT_MS` in `config.h`) and holds position.
+
+After a reset the motor is always **stopped and free-wheeling**.
 
 ## HTTP API
 
@@ -76,11 +80,10 @@ All are `GET` and return the current status as JSON.
 | URL | Effect |
 |-----|--------|
 | `/api/status` | read status |
-| `/api/stepper?run=1` | start (`run=0` stops) |
+| `/api/stepper?run=1` | enable the driver and run; repeat it at least every 0.5 s or the motor stops (`run=0` stops at once and holds position) |
 | `/api/stepper?dir=ccw` | direction `cw` / `ccw` |
-| `/api/stepper?hold=1` | hold position when stopped (`hold=0` free-wheels) |
+| `/api/stepper?hold=1` | enable the driver and hold position (`hold=0` stops the motor and free-wheels) |
 | `/api/stepper?speed=300` | steps per second (clamped to `EASY_MAX_SPS`) |
-| `/api/stop` | stop the motor and release hold |
 
 Parameters can be combined, e.g. `/api/stepper?dir=cw&speed=400&run=1`.
 
